@@ -6,6 +6,10 @@
 
 電腦（Claude Code）和手機／網頁（claude.ai）都能用。
 
+## 說明影片
+
+- 驗收紀錄邊驗邊講｜講完說「定案」，就輸出驗收紀錄（含安裝）：https://youtube.com/shorts/7lGzIe_DmAY
+
 ## 三句話就會用
 
 | 你說 | AI 做什麼 |
