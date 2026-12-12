@@ -2,7 +2,7 @@
 """驗收紀錄／初驗紀錄套版（工程會格式 em27／em26）
 
 用法：python fill_acceptance.py 輸入.json 輸出.docx [--overwrite]
-版本：v0.4（2026-12-12）
+版本：v0.5（2026-12-12）
 """
 import copy
 import json
@@ -128,10 +128,12 @@ def keep_signature_together(table):
         trpr = row._tr.get_or_add_trPr()
         if trpr.find(qn("w:cantSplit")) is None:
             trpr.append(OxmlElement("w:cantSplit"))
+    # 直接走每列的每個 w:p（上下合併的儲存格，python-docx 的 row.cells 只給第一格）
     for row in table.rows[7:-1]:
-        for c in row.cells:
-            for p in c.paragraphs:
-                p.paragraph_format.keep_with_next = True
+        for p in row._tr.iter(qn("w:p")):
+            ppr = p.get_or_add_pPr()
+            if ppr.find(qn("w:keepNext")) is None:
+                ppr.insert(0, OxmlElement("w:keepNext"))
 
 
 LIST_KEYS = ("經過", "不符情形", "改善期限", "備註")
@@ -326,6 +328,13 @@ def main(src, dst, overwrite=False):
     for h, nxt, lines in reversed(sections):
         if lines:
             fill_section(big, h, nxt, lines)
+        else:
+            # 沒填的段落只留 2 行空白給人手寫，其餘刪掉，內容多時才放得進一頁
+            blanks = big.paragraphs[h + 1:nxt]
+            if any(b.text.strip() for b in blanks):
+                die("預留空白處有範本文字，範本可能換版")
+            for b in blanks[2:]:
+                b._p.getparent().remove(b._p)
 
     keep_signature_together(t)
     if Path(dst).exists() and not overwrite:
